@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>城鄉尋味號｜抽獎系統</title>
+  <style>
+    :root {
+      --ink: #252a2d;
+      --muted: #778087;
+      --line: #e7e9e8;
+      --paper: #ffffff;
+      --soft: #f5f7f6;
+      --accent: #477b70;
+      --accent-dark: #315e55;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f4f6f5;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    }
+    .wrap { width: min(1080px, calc(100% - 32px)); margin: 44px auto; }
+    header { margin-bottom: 28px; }
+    .eyebrow { color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .16em; }
+    h1 { margin: 9px 0 8px; font-size: clamp(26px, 4vw, 36px); letter-spacing: .03em; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 14px; }
+    .layout { display: grid; grid-template-columns: minmax(280px, .9fr) minmax(0, 1.4fr); gap: 20px; align-items: start; }
+    .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 24px; }
+    h2 { margin: 0 0 16px; font-size: 17px; }
+    .hint { color: var(--muted); font-size: 12px; line-height: 1.7; margin: -7px 0 13px; }
+    textarea {
+      display: block; width: 100%; min-height: 270px; resize: vertical;
+      border: 1px solid #dfe4e1; border-radius: 9px; padding: 13px;
+      font: inherit; font-size: 14px; line-height: 1.8; outline: none;
+    }
+    textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #477b7018; }
+    .count { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 12px; margin: 10px 0 16px; }
+    .count strong { color: var(--ink); }
+    button {
+      border: 0; border-radius: 8px; padding: 11px 16px; cursor: pointer;
+      font: inherit; font-size: 13px; font-weight: 650; transition: .15s ease;
+    }
+    button:disabled { opacity: .4; cursor: not-allowed; }
+    .primary { color: white; background: var(--accent); }
+    .primary:hover:not(:disabled) { background: var(--accent-dark); }
+    .secondary { color: var(--ink); background: #edf1ef; }
+    .secondary:hover:not(:disabled) { background: #e3e9e6; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .prizes { display: grid; gap: 12px; }
+    .prize { border: 1px solid var(--line); border-radius: 11px; padding: 17px; }
+    .prize-top { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+    .prize h3 { margin: 0 0 6px; font-size: 15px; }
+    .prize .meta { color: var(--muted); font-size: 12px; }
+    .pill { white-space: nowrap; background: var(--soft); color: var(--accent-dark); border-radius: 20px; padding: 5px 9px; font-size: 11px; }
+    .draw-btn { margin-top: 14px; width: 100%; }
+    .winners { margin: 13px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+    .winners li { background: var(--soft); border-radius: 7px; padding: 8px 9px; font-size: 13px; text-align: center; overflow-wrap: anywhere; }
+    .empty { color: #a0a7a3; font-size: 12px; margin: 14px 0 0; }
+    .notice { min-height: 20px; color: #a34b42; font-size: 12px; margin-top: 12px; line-height: 1.6; }
+    .summary { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin: 0 0 13px; color: var(--muted); font-size: 12px; }
+    .summary strong { color: var(--ink); }
+    footer { color: #9aa19d; font-size: 11px; text-align: center; margin: 24px 0 0; }
+    @media (max-width: 760px) {
+      .wrap { margin: 28px auto; }
+      .layout { grid-template-columns: 1fr; }
+      .panel { padding: 19px; }
+      textarea { min-height: 210px; }
+      .winners { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="eyebrow">LOCAL TASTE · LUCKY DRAW</div>
+      <h1>城鄉尋味號｜抽獎系統</h1>
+      <p class="subtitle">匯入參加名單，依序抽出幸運得主。每位參加者限中獎一次。</p>
+    </header>
+
+    <section class="layout">
+      <div class="panel">
+        <h2>參加抽獎名單</h2>
+        <p class="hint">請將名單貼在下方，每行一個名字；也可用逗號分隔。系統會自動排除重複姓名及空白行。</p>
+        <textarea id="nameList" placeholder="例如：&#10;王小明&#10;陳小華&#10;林美玲&#10;張先生"></textarea>
+        <div class="count">
+          <span>有效參加人數：<strong id="totalCount">0</strong> 位</span>
+          <span>尚未中獎：<strong id="remainingCount">0</strong> 位</span>
+        </div>
+        <div class="actions">
+          <button class="primary" id="loadBtn">確認名單</button>
+          <button class="secondary" id="resetBtn">全部重置</button>
+        </div>
+        <div class="notice" id="notice" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="panel">
+        <div class="summary">
+          <h2 style="margin:0">獎項與中獎名單</h2>
+          <span>共 <strong>40</strong> 個名額</span>
+        </div>
+        <div class="prizes">
+          <article class="prize" data-prize="0">
+            <div class="prize-top">
+              <div><h3>獎項一｜城鄉島遊限量紀念巾禮盒</h3><div class="meta">預計抽出 15 名</div></div>
+              <span class="pill" id="status0">尚未抽獎</span>
+            </div>
+            <button class="primary draw-btn" data-draw="0" disabled>抽出 15 位幸運得主</button>
+            <ul class="winners" id="winners0"></ul>
+            <p class="empty" id="empty0">中獎名單將顯示於此</p>
+          </article>
+
+          <article class="prize" data-prize="1">
+            <div class="prize-top">
+              <div><h3>獎項二｜城鄉尋味好禮</h3><div class="meta">預計抽出 15 名</div></div>
+              <span class="pill" id="status1">尚未抽獎</span>
+            </div>
+            <button class="primary draw-btn" data-draw="1" disabled>抽出 15 位幸運得主</button>
+            <ul class="winners" id="winners1"></ul>
+            <p class="empty" id="empty1">中獎名單將顯示於此</p>
+          </article>
+
+          <article class="prize" data-prize="2">
+            <div class="prize-top">
+              <div><h3>獎項三｜城鄉文創好物</h3><div class="meta">預計抽出 10 名</div></div>
+              <span class="pill" id="status2">尚未抽獎</span>
+            </div>
+            <button class="primary draw-btn" data-draw="2" disabled>抽出 10 位幸運得主</button>
+            <ul class="winners" id="winners2"></ul>
+            <p class="empty" id="empty2">中獎名單將顯示於此</p>
+          </article>
+        </div>
+        <div class="actions" style="margin-top:16px">
+          <button class="secondary" id="exportBtn" disabled>下載中獎名單 CSV</button>
+        </div>
+      </div>
+    </section>
+    <footer>城鄉尋味號抽獎活動 · 每位參加者限中獎一次</footer>
+  </main>
+
+  <script>
+    const prizes = [
+      { name: "城鄉島遊限量紀念巾禮盒", count: 15 },
+      { name: "城鄉尋味好禮", count: 15 },
+      { name: "城鄉文創好物", count: 10 }
+    ];
+
+    let participants = [];
+    let winners = [[], [], []];
+    let drawn = [false, false, false];
+
+    const $ = (id) => document.getElementById(id);
+    const nameList = $("nameList");
+
+    function parseNames() {
+      return [...new Set(
+        nameList.value
+          .split(/[\n,，、;；\t]+/)
+          .map(name => name.trim().replace(/\s+/g, " "))
+          .filter(Boolean)
+      )];
+    }
+
+    function secureShuffle(items) {
+      const result = [...items];
+      const randomValues = new Uint32Array(1);
+      for (let i = result.length - 1; i > 0; i--) {
+        // 使用瀏覽器加密安全亂數，避免一般 Math.random 的偏差。
+        const limit = Math.floor(0x100000000 / (i + 1)) * (i + 1);
+        let value;
+        do {
+          crypto.getRandomValues(randomValues);
+          value = randomValues[0];
+        } while (value >= limit);
+        const j = value % (i + 1);
+        [result[i], result[j]] = [result[j], result[i]];
+      }
+      return result;
+    }
+
+    function getAllWinners() {
+      return winners.flat();
+    }
+
+    function updateCounts() {
+      $("totalCount").textContent = participants.length;
+      $("remainingCount").textContent = Math.max(0, participants.length - getAllWinners().length);
+    }
+
+    function updateButtons() {
+      document.querySelectorAll("[data-draw]").forEach(button => {
+        const index = Number(button.dataset.draw);
+        button.disabled = participants.length === 0 || drawn[index];
+        button.textContent = drawn[index] ? "此獎項已完成抽獎" : `抽出 ${prizes[index].count} 位幸運得主`;
+      });
+      $("exportBtn").disabled = getAllWinners().length === 0;
+    }
+
+    function render() {
+      prizes.forEach((prize, index) => {
+        const list = $("winners" + index);
+        list.innerHTML = "";
+        winners[index].forEach((name, winnerIndex) => {
+          const li = document.createElement("li");
+          li.textContent = `${winnerIndex + 1}. ${name}`;
+          list.appendChild(li);
+        });
+        $("empty" + index).hidden = winners[index].length > 0;
+        $("status" + index).textContent = drawn[index] ? `已抽出 ${winners[index].length} 名` : "尚未抽獎";
+      });
+      updateCounts();
+      updateButtons();
+    }
+
+    $("loadBtn").addEventListener("click", () => {
+      if (getAllWinners().length > 0) {
+        $("notice").textContent = "已有中獎結果，若要更換名單，請先按「全部重置」。";
+        return;
+      }
+      participants = parseNames();
+      $("notice").textContent = participants.length
+        ? `已載入 ${participants.length} 位不重複參加者。`
+        : "請先輸入至少一位參加者姓名。";
+      render();
+    });
+
+    document.querySelectorAll("[data-draw]").forEach(button => {
+      button.addEventListener("click", () => {
+        const index = Number(button.dataset.draw);
+        if (drawn[index]) return;
+
+        const alreadyWon = new Set(getAllWinners());
+        const eligible = participants.filter(name => !alreadyWon.has(name));
+        const needed = prizes[index].count;
+
+        if (eligible.length < needed) {
+          $("notice").textContent = `剩餘未中獎人數只有 ${eligible.length} 位，無法抽出 ${needed} 位。請確認名單人數。`;
+          return;
+        }
+
+        winners[index] = secureShuffle(eligible).slice(0, needed);
+        drawn[index] = true;
+        $("notice").textContent = `「${prizes[index].name}」已完成抽獎！`;
+        render();
+      });
+    });
+
+    $("resetBtn").addEventListener("click", () => {
+      if (!confirm("確定要清除所有名單與中獎結果，重新開始嗎？")) return;
+      participants = [];
+      winners = [[], [], []];
+      drawn = [false, false, false];
+      nameList.value = "";
+      $("notice").textContent = "已重置，可以重新匯入參加名單。";
+      render();
+    });
+
+    $("exportBtn").addEventListener("click", () => {
+      const rows = [["獎項", "名次", "中獎者"]];
+      prizes.forEach((prize, index) => {
+        winners[index].forEach((name, winnerIndex) => {
+          rows.push([prize.name, winnerIndex + 1, name]);
+        });
+      });
+      const csv = "\uFEFF" + rows.map(row =>
+        row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")
+      ).join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "城鄉尋味號_抽獎結果.csv";
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+
+    nameList.addEventListener("input", () => {
+      if (getAllWinners().length === 0) {
+        participants = parseNames();
+        $("notice").textContent = "";
+        render();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
